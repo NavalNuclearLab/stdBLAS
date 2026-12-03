@@ -1861,7 +1861,7 @@ void symmetric_matrix_product(
 {
   using size_type = ::std::common_type_t<IndexType_A, IndexType_B, IndexType_C>;
 
-  
+  /*
   if constexpr (std::is_same_v<Triangle, lower_triangle_t>) {
     for (size_type j = 0; j < C.extent(1); ++j) {
       for (size_type i = 0; i < C.extent(0); ++i) {
@@ -1884,9 +1884,10 @@ void symmetric_matrix_product(
       }
     }
   } 
+  */
   
   
-  /*    put back
+
   size_type nrows_C = C.extent(0);
   size_type ncols_C = C.extent(1);
   size_type ncols_A = A.extent(1);
@@ -1940,7 +1941,6 @@ void symmetric_matrix_product(
       });
     });
   }
-  */
 
 }
 
@@ -2023,7 +2023,7 @@ void symmetric_matrix_product(
 {
   using size_type = ::std::common_type_t<IndexType_A, IndexType_B, IndexType_C>;
 
-  
+  /*
   if constexpr (std::is_same_v<Triangle, lower_triangle_t>) {
     for (size_type j = 0; j < C.extent(1); ++j) {
       for (size_type i = 0; i < C.extent(0); ++i) {
@@ -2046,9 +2046,10 @@ void symmetric_matrix_product(
       }
     }
   }
+  */
   
   
-  /*    put back
+
   size_type nrows_C = C.extent(0);
   size_type ncols_C = C.extent(1);
   size_type ncols_A = A.extent(1);
@@ -2102,7 +2103,6 @@ void symmetric_matrix_product(
       });
     });
   }
-  */
 
 }
 
@@ -2190,7 +2190,7 @@ void symmetric_matrix_product(
 {
   using size_type = ::std::common_type_t<IndexType_A, IndexType_B, IndexType_C>;
 
-  
+  /*
   if constexpr (std::is_same_v<Triangle, lower_triangle_t>) {
     for (size_type j = 0; j < C.extent(1); ++j) {
       for (size_type i = 0; i < C.extent(0); ++i) {
@@ -2213,10 +2213,10 @@ void symmetric_matrix_product(
       }
     }
   }
+  */
   
   
 
-  /*    put back
   size_type nrows_C = C.extent(0);
   size_type ncols_C = C.extent(1);
   size_type ncols_A = A.extent(1);
@@ -2270,7 +2270,6 @@ void symmetric_matrix_product(
       });
     });
   }
-  */
 
 }
 
@@ -2367,7 +2366,7 @@ void symmetric_matrix_product(
 {
   using size_type = ::std::common_type_t<IndexType_A, IndexType_B, IndexType_C>;
 
-  
+  /*
   if constexpr (std::is_same_v<Triangle, lower_triangle_t>) {
     for (size_type j = 0; j < C.extent(1); ++j) {
       for (size_type i = 0; i < C.extent(0); ++i) {
@@ -2390,9 +2389,9 @@ void symmetric_matrix_product(
       }
     }
   }
-  
+  */
 
-  /*    put back
+  
   size_type nrows_C = C.extent(0);
   size_type ncols_C = C.extent(1);
   size_type ncols_A = A.extent(1);
@@ -2401,22 +2400,21 @@ void symmetric_matrix_product(
   auto cols_c = std::ranges::iota_view{size_type(0), ncols_C};
 
   if constexpr (std::is_same_v<Triangle, lower_triangle_t>) {
-    std::for_each(std::execution::par,rows_c.begin(), rows_c.end(), [=](size_type row_c) {
-      std::for_each(std::execution::par,cols_c.begin(), cols_c.end(), [=](size_type col_c) {
-        C(row_c,col_c) = E(row_c,col_c);
-      
+    std::for_each(std::execution::par,cols_c.begin(), cols_c.end(), [=](size_type col_c) {
+      std::for_each(std::execution::par,rows_c.begin(), rows_c.end(), [=](size_type row_c) {
+        C(row_c,col_c) = E(row_c,col_c);     
         // dot product of row and vector
         C(row_c,col_c) = std::transform_reduce(
           std::execution::par,                 // Parallel execution policy
           cols_a.begin(), cols_a.end(),        // Range of the first vector
-          C(row_c,col_c),    // Initial value for accumulation
+          ElementType_C{},    // Initial value for accumulation
           std::plus <> (), 
           [=](auto col_a){
-            if (row_a < col_c){  
-            return B(row_c, row_a) * A(col_c, row_a); // we are acessing the upper tirangular part of the matrix
+            if (col_c < col_a){  
+              return B(row_c, col_a) * A(col_a, col_c)   ; // we are acessing the upper tirangular part of the matrix
             }
             else{
-              return B(row_c, row_a) * A(row_a, col_c);   // we are acessing the lower tirangular part of the matrix
+              return B(row_c, col_a) * A(col_c, col_a);   // we are acessing the lower tirangular part of the matrix
             }
           } 
         );
@@ -2424,29 +2422,28 @@ void symmetric_matrix_product(
     });
   }
   else{
-    std::for_each(std::execution::par,rows_c.begin(), rows_c.end(), [=](size_type row_c) {
-      std::for_each(std::execution::par,cols_c.begin(), cols_c.end(), [=](size_type col_c) {
-        C(row_c,col_c) = E(row_c,col_c);
-      
+    std::for_each(std::execution::par,cols_c.begin(), cols_c.end(), [=](size_type col_c) {
+      std::for_each(std::execution::par,rows_c.begin(), rows_c.end(), [=](size_type row_c) {
+        C(row_c,col_c) = E(row_c,col_c);      
         // dot product of row and vector
         C(row_c,col_c) = std::transform_reduce(
           std::execution::par,                 // Parallel execution policy
           cols_a.begin(), cols_a.end(),        // Range of the first vector
-          C(row_c,col_c),    // Initial value for accumulation
+          ElementType_C{},    // Initial value for accumulation
           std::plus <> (), 
           [=](auto col_a){
-            if (row_a > col_c){  // this is lower_triangle so if col > row skip it
-            return B(row_c, row_a) * A(col_c, row_a);    // we are acessing the lower tirangular part of the matrix
+          if (col_c > col_a){  // this is lower_triangle so if col > ro
+            return B(row_c, col_a) * A(col_a, col_c);    // we are acessing the upper tirangular part of the matrix
             }
             else{
-            return B(row_c, row_a) * A(row_a, col_c);   // we are acessing the upper tirangular part of the matrix
+            return B(row_c, col_a) * A(col_c, col_a);   // we are acessing the upper lower part of the matrix
             }
           } 
-        ); 
+        );
       });
     });
   }
-  */
+  
 
 }
 
